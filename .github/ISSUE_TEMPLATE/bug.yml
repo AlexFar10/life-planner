@@ -1,0 +1,28 @@
+name: Something does not work
+description: Report a bug
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: It is in Settings, under Updates.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [macOS, Windows]
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: Pictures help. Please check that they show nothing private, and do not attach your `planner.db`.

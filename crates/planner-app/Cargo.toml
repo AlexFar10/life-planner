@@ -1,0 +1,33 @@
+[package]
+name = "planner-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Life Planner desktop app (egui). UI only: all data goes through planner-core's Engine."
+
+[[bin]]
+name = "planner"
+path = "src/main.rs"
+
+[dependencies]
+chrono.workspace = true
+directories = "6.0.0"
+eframe = "0.37.0"
+egui = "0.37.0"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+planner-core = { path = "../planner-core" }
+rfd = { version = "0.18", default-features = false }
+rust_xlsxwriter = "0.102"
+serde_json.workspace = true
+sha2 = "0.11"
+sys-locale = "0.3"
+tempfile = "3"
+ureq = { version = "3.6", default-features = false, features = ["native-tls-no-default"] }
+
+[dev-dependencies]
+egui_kittest = { version = "0.37.0", features = ["wgpu", "snapshot", "eframe"] }
+ttf-parser = "0.25"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"

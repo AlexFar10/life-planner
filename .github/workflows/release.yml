@@ -1,0 +1,165 @@
+# Checks every push, and publishes a release when there is a new version.
+#
+# - Push to main or a pull request: format, lints and tests.
+# - Push to main with a new `version` in Cargo.toml: also builds the app and the MCP server for macOS (Apple
+#   Silicon) and Windows (x64) and publishes them as the GitHub release v<version>, once the checks pass.
+# - Manual run (Actions > Release > Run workflow): the builds appear under the run's Artifacts, nothing is published.
+#
+# The apps are not signed with an Apple or Microsoft certificate: see "Install" in the README for the first launch.
+
+name: Release
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      publish: ${{ steps.read.outputs.publish }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: read
+        name: Read the version and see whether it is already released
+        run: |
+          VERSION="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          PUBLISH=false
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]] && ! git ls-remote --exit-code --tags origin "refs/tags/v$VERSION"; then
+            PUBLISH=true
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "Version $VERSION, publish: $PUBLISH"
+
+  verify:
+    name: Format, lints, tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS runners are scarce; the macOS job below builds the code, and the tests run here.
+        os: [windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+
+  macos:
+    name: macOS (Apple Silicon)
+    needs: version
+    if: needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Build and package
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          cargo build --release --locked -p planner-app -p planner-mcp
+          APP="dist/Life Planner.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp target/release/planner "$APP/Contents/MacOS/planner"
+          cp assets/icons/icon.icns "$APP/Contents/Resources/icon.icns"
+          cat > "$APP/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>Life Planner</string>
+            <key>CFBundleIdentifier</key><string>app.life-planner</string>
+            <key>CFBundleExecutable</key><string>planner</string>
+            <key>CFBundleIconFile</key><string>icon</string>
+            <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          PLIST
+          # Inside the app, so that an update always replaces both together.
+          cp target/release/planner-mcp "$APP/Contents/MacOS/planner-mcp"
+          # Apple Silicon refuses a downloaded app with no signature at all ("is damaged"). An ad-hoc
+          # signature (no certificate, no cost) seals the bundle so it opens with right-click > Open.
+          codesign --force --sign - "$APP/Contents/MacOS/planner-mcp"
+          codesign --force --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          # A disk image: open it and drag the app onto the Applications shortcut.
+          mkdir -p stage
+          cp -R "$APP" stage/
+          ln -s /Applications stage/Applications
+          hdiutil create -volname "Life Planner" -srcfolder stage -ov -format UDZO \
+            "Life-Planner-${VERSION}-macos-apple-silicon.dmg"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: macos
+          path: Life-Planner-*-macos-apple-silicon.dmg
+
+  windows:
+    name: Windows (x64)
+    needs: version
+    if: needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Build and package
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          $v = $env:VERSION
+          cargo build --release --locked -p planner-app -p planner-mcp
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item target/release/planner.exe, target/release/planner-mcp.exe dist/
+          Compress-Archive -Path dist/* -DestinationPath "Life-Planner-$v-windows-x64.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows
+          path: Life-Planner-*-windows-x64.zip
+
+  release:
+    name: Publish release
+    if: needs.version.outputs.publish == 'true'
+    needs: [version, verify, macos, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Checksums
+        run: cd artifacts && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          tag_name: v${{ needs.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          files: artifacts/*
+          generate_release_notes: true

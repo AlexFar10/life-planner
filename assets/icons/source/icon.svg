@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Planner: an open book with one idea (the dot) rising from its spine. Sand on accent green. -->
+  <!-- macOS template: the rounded body is 824 px inside the 1024 px canvas, transparent margin around. -->
+  <g transform="translate(100 100) scale(0.8047)">
+  <rect width="1024" height="1024" rx="228" ry="228" fill="#4a7556"/>
+  <g stroke="#f4f1ea" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M512 432 C 440 388 330 372 244 392 V 740 C 330 720 440 736 512 780 Z"/>
+    <path d="M512 432 C 584 388 694 372 780 392 V 740 C 694 720 584 736 512 780 Z"/>
+  </g>
+  <circle cx="512" cy="256" r="84" fill="#f4f1ea"/>
+  </g>
+</svg>

@@ -1,0 +1,15 @@
+name: An idea
+description: Suggest something new or simpler
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do that is hard now?
+      description: The need helps more than a finished solution.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How could it work?
