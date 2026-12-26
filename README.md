@@ -176,7 +176,7 @@ cargo run -p planner-app -- --db try.db
 | [`crates/planner-mcp`](crates/planner-mcp) | The MCP server, on the same `Engine` |
 | [`assets`](assets) | Fonts, icons and the texts in both languages |
 
-Every change to the data is one transaction, and migrations only add: old tables stay in the file. The rules the code follows are in [CLAUDE.md](CLAUDE.md).
+Every change to the data is one transaction, and migrations only add: old tables stay in the file. The rules the code follows are in [CONTRIBUTING.md](CONTRIBUTING.md#rules-the-code-follows).
 
 ## License
 

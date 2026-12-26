@@ -35,14 +35,15 @@ Always use `--db`. Without it the app opens your real planner.
 
 `main` is protected: changes get there through a pull request, after the checks pass and the maintainer has looked at them.
 
-## Rules worth knowing
-
-[CLAUDE.md](CLAUDE.md) has the full list, for people as well as for AI tools. The ones that matter most:
+## Rules the code follows
 
 - The interface never contains SQL. Reading and changing data goes through the `Engine` in `planner-core`.
 - User data is never lost: migrations only add, and each one is tested on a database from the version before.
 - Every text the user sees is in both `assets/locales/ro.json` and `en.json`. If you do not speak one of them, say so and we will help.
-- Colors and sizes are only in `theme/tokens.rs`, and text has enough contrast in light and dark.
+- Colors and sizes are only in `theme/tokens.rs`, and text has enough contrast in light and dark. The color of a theme says only which idea a thing belongs to.
+- Everything can be reached from the keyboard and has a name for screen readers. A button with only an icon has a tooltip.
+- Screens read the database when they open or after a change, never while drawing.
+- As little text as possible on screen, and nothing shown twice.
 - The MCP server never gets a tool that deletes or archives.
 - The app goes online only to look for updates.
 
