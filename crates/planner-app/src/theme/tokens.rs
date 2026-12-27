@@ -56,7 +56,7 @@ pub mod size {
     pub const TREE_STEP: f32 = 26.0;
     pub const TREE_BUTTON: f32 = 20.0;
     /// A theme on Azi: how tall its card is, and how narrow it may get.
-    pub const THEME_CARD: f32 = 152.0;
+    pub const THEME_CARD: f32 = 128.0;
     pub const THEME_CARD_MIN: f32 = 320.0;
     /// The day beside its tasks, and the width from which there is room for it there.
     pub const DAY_HEAD: f32 = 148.0;
@@ -74,11 +74,15 @@ pub mod size {
     pub const NARROW_BELOW: f32 = 900.0;
 }
 
-/// Four sizes only: small (captions, pills, meta lines), body, the title of an open item, the page title.
+/// Four sizes on the screens: small (captions, pills, meta lines), body, the title of an open item, the page title.
+/// The headings inside a note's own text stay below the title of the item they belong to.
 pub mod text {
     pub const SECONDARY: f32 = 12.5;
     pub const BODY: f32 = 14.0;
     pub const TITLE: f32 = 22.0;
+    pub const HEADING_1: f32 = 18.0;
+    pub const HEADING_2: f32 = 16.0;
+    pub const HEADING_3: f32 = 15.0;
     /// Page title (Fraunces).
     pub const SCREEN_TITLE: f32 = 32.0;
 }
@@ -115,6 +119,8 @@ pub struct Palette {
     pub sunken: Color32,
     pub hairline: Color32,
     pub hairline_strong: Color32,
+    /// The edge of a field or a button: 3:1 on the grounds it stands on.
+    pub edge: Color32,
     pub ink: Color32,
     pub ink_2: Color32,
     pub muted: Color32,
@@ -204,6 +210,7 @@ pub static LIGHT: Palette = Palette {
     sunken: hex(0xece8dc),
     hairline: hex(0xddd7c7),
     hairline_strong: hex(0xc4bca6),
+    edge: hex(0x857e69),
     ink: hex(0x2b3328),
     ink_2: hex(0x3f4a3c),
     muted: hex(0x5c6659),
@@ -234,6 +241,7 @@ pub static DARK: Palette = Palette {
     sunken: hex(0x1c1b19),
     hairline: hex(0x383531),
     hairline_strong: hex(0x4d4943),
+    edge: hex(0x7d776d),
     ink: hex(0xece9e2),
     ink_2: hex(0xcfcbc3),
     muted: hex(0xaba79d),

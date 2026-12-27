@@ -531,9 +531,7 @@ impl TasksView {
                 let fill = if *side == Side::Day { p.surface } else { p.selected };
                 widgets::ground(ui, fill, |ui| self.open_card(ui, p, catalog, today, &task, actions))
             } else if *side == Side::Card {
-                widgets::card_row(ui, p, false, |ui| {
-                    task_row(ui, p, catalog, &task, today, false, actions)
-                })
+                widgets::card_row(ui, p, false, |ui| task_row(ui, p, catalog, &task, today, None, actions))
             } else {
                 task_line(ui, p, catalog, &task, today, side, actions)
             };
@@ -787,7 +785,8 @@ pub(crate) fn task_row(
     catalog: &Catalog,
     task: &Task,
     today: NaiveDate,
-    selected: bool,
+    // The idea whose page the row stands on: its name is not said again.
+    under: Option<&str>,
     actions: &mut Vec<Action>,
 ) -> bool {
     let done = task.done_at.is_some();
@@ -819,10 +818,12 @@ pub(crate) fn task_row(
         p,
         &widgets::ItemRow {
             title: &task.title,
-            label: idea.map(|i| (catalog.title(i), ink)),
+            label: idea
+                .filter(|_| under.is_none_or(|u| !task.idea_ids.iter().any(|t| t == u)))
+                .map(|i| (catalog.title(i), ink)),
             meta: &meta,
             tags,
-            selected,
+            selected: false,
             lead: size::ICON + space::S,
             done,
         },

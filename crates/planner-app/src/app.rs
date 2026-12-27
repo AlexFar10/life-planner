@@ -221,6 +221,8 @@ pub struct PlannerApp {
     pub global_query: String,
     global_hits: Vec<planner_core::SearchHit>,
     global_searched: String,
+    /// Cmd+F was pressed: the search field of the screen takes the keyboard.
+    focus_search: bool,
 }
 
 impl PlannerApp {
@@ -259,6 +261,7 @@ impl PlannerApp {
             global_query: String::new(),
             global_hits: Vec::new(),
             global_searched: String::new(),
+            focus_search: false,
         };
         app.data_version = app.engine.data_version().unwrap_or(0);
         app.reload_all();
@@ -1087,6 +1090,31 @@ impl PlannerApp {
         &self.global_searched
     }
 
+    /// Cmd+1 to Cmd+6 open the screens of the sidebar, Cmd+, the settings, Cmd+F goes to the search.
+    fn move_shortcuts(&mut self, ui: &Ui, actions: &mut Vec<Action>) {
+        if self.dialog.is_some() {
+            return;
+        }
+        const NUMBERS: [egui::Key; 6] = [
+            egui::Key::Num1,
+            egui::Key::Num2,
+            egui::Key::Num3,
+            egui::Key::Num4,
+            egui::Key::Num5,
+            egui::Key::Num6,
+        ];
+        let pressed = |key| ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, key));
+        for (key, tab) in NUMBERS.into_iter().zip(Tab::ALL) {
+            if pressed(key) {
+                actions.push(Action::GoToTab(tab));
+            }
+        }
+        if pressed(egui::Key::Comma) {
+            actions.push(Action::GoToTab(Tab::Settings));
+        }
+        self.focus_search |= pressed(egui::Key::F);
+    }
+
     /// Cmd+N adds what the screen is about.
     fn add_shortcut(&mut self, ui: &Ui, actions: &mut Vec<Action>) {
         if self.dialog.is_some() || !ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::N)) {
@@ -1146,6 +1174,7 @@ impl PlannerApp {
         };
         let mut search_rect = None;
         self.add_shortcut(ui, &mut actions);
+        self.move_shortcuts(ui, &mut actions);
         egui::Panel::top("header")
             .exact_size(size::HEADER_HEIGHT)
             .resizable(false)
@@ -1195,6 +1224,8 @@ impl PlannerApp {
                             }
                         }
                         self.screen_menu(ui, p, &mut actions);
+                        // Taken on every screen: one without a search must not keep it for later.
+                        let focus = std::mem::take(&mut self.focus_search);
                         let (query, hint) = match self.tab {
                             Tab::Today => (&mut self.global_query, tr("today.search_hint")),
                             Tab::Ideas => (&mut self.ideas.query, tr("ideas.search_hint")),
@@ -1203,7 +1234,7 @@ impl PlannerApp {
                             Tab::Trips => (&mut self.trips.query, tr("trips.search_hint")),
                             Tab::Archive | Tab::Settings => return,
                         };
-                        search_rect = Some(widgets::search_field(ui, p, search_w, query, hint));
+                        search_rect = Some(widgets::search_field(ui, p, search_w, query, hint, focus));
                         // Filters sit beside the title.
                         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                             ui.add_space(space::S);

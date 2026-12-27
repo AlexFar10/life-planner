@@ -674,6 +674,11 @@ fn today_has_a_card_for_each_active_theme_and_no_list_of_tasks() {
     // The step of an idea below it, when the theme has none.
     assert_eq!(card(&h, "Grădina de pe balcon"), "Cumpără ghivece mai mari");
     card(&h, "Curs de fotografie");
+    // A theme left alone says for how long nothing happened, not only a number of days.
+    assert_eq!(
+        h.state().today_view.quiet_line("Curs de fotografie"),
+        Some("neatins de 45 de zile".to_string())
+    );
     for absent in ["Blog de călătorii", "General", "Confirmă data montajului"] {
         assert!(h.query_by_label(absent).is_none(), "{absent}");
     }
@@ -737,6 +742,33 @@ fn the_numbers_on_today_lead_to_what_they_count() {
     h.get_by_label("5 zile Festival de jazz la Viena");
     press(&mut h, "9 notițe noi");
     assert_eq!(open(&h), Tab::Notes);
+}
+
+#[test]
+fn the_keyboard_reaches_every_screen_and_its_search() {
+    let mut h = harness(egui::Theme::Light, egui::vec2(1200.0, 800.0));
+    let keys = [
+        egui::Key::Num1,
+        egui::Key::Num2,
+        egui::Key::Num3,
+        egui::Key::Num4,
+        egui::Key::Num5,
+        egui::Key::Num6,
+    ];
+    for (key, tab) in keys.into_iter().zip(Tab::ALL) {
+        h.key_press_modifiers(egui::Modifiers::COMMAND, key);
+        h.run_steps(4);
+        assert_eq!(h.state().tab, tab);
+    }
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Comma);
+    h.run_steps(4);
+    assert_eq!(h.state().tab, Tab::Settings);
+    go(&mut h, Tab::Tasks);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::F);
+    h.run_steps(4);
+    h.event(egui::Event::Text("pașaport".to_string()));
+    h.run_steps(2);
+    assert_eq!(h.state().tasks.query, "pașaport");
 }
 
 #[test]

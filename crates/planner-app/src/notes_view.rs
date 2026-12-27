@@ -613,13 +613,19 @@ impl NotesView {
             return;
         }
         ui.horizontal_wrapped(|ui| {
+            if note.links.iter().any(|l| shown(&l)) {
+                widgets::caption(ui, p, tr("notes.linked"));
+            }
             for link in note.links.iter().filter(shown) {
-                let (tone, label) = match &link.target_title {
-                    Some(title) => (Tone::Link, title.clone()),
-                    None => (Tone::Warn, tr("notes.link_missing").to_string()),
-                };
-                if widgets::pill(ui, p, tone, &label, true).clicked() && link.target_title.is_some() {
-                    actions.push(Action::OpenLink(link.target_kind, link.target_id.clone()));
+                match &link.target_title {
+                    Some(title) => {
+                        if widgets::text_link(ui, p, title, text::BODY).clicked() {
+                            actions.push(Action::OpenLink(link.target_kind, link.target_id.clone()));
+                        }
+                    }
+                    None => {
+                        widgets::pill(ui, p, Tone::Warn, tr("notes.link_missing"), false);
+                    }
                 }
                 if editing && !link.auto && widgets::icon_button(ui, p, Glyph::Close, tr("notes.unlink")).clicked() {
                     actions.push(Action::UnlinkNote {

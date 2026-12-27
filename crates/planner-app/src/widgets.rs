@@ -37,7 +37,7 @@ pub fn button(ui: &mut Ui, p: &Palette, kind: ButtonKind, icon: Option<Glyph>, l
     let font = FontId::new(text::BODY, fonts::medium());
     let (fg, fill, stroke) = match kind {
         ButtonKind::Primary => (p.on_accent, p.accent, p.accent),
-        ButtonKind::Secondary => (p.ink, p.surface, p.hairline_strong),
+        ButtonKind::Secondary => (p.ink, p.surface, p.edge),
         ButtonKind::Ghost => (p.ink_2, egui::Color32::TRANSPARENT, egui::Color32::TRANSPARENT),
     };
     let galley = ui.painter().layout_no_wrap(label.to_owned(), font, fg);
@@ -299,7 +299,7 @@ fn tone_colors(p: &Palette, tone: Tone) -> (egui::Color32, egui::Color32) {
 
 /// The outline of a pill, for tones that are drawn as an outline only.
 fn tone_outline(p: &Palette, tone: Tone) -> Option<Stroke> {
-    (tone == Tone::Link).then(|| Stroke::new(1.0, p.hairline_strong))
+    (tone == Tone::Link).then(|| Stroke::new(1.0, p.edge))
 }
 
 /// A small rounded label. With `interactive` it is a button (keyboard reachable, focus ring).
@@ -336,6 +336,18 @@ pub fn pill(ui: &mut Ui, p: &Palette, tone: Tone, label: &str, interactive: bool
         name(&resp, Role::Label, true, label);
         resp
     }
+}
+
+/// A link to a note, a task or another item: underlined text, so it is never taken for a label.
+pub fn text_link(ui: &mut Ui, p: &Palette, label: &str, font_size: f32) -> Response {
+    let rich = egui::RichText::new(label)
+        .font(FontId::proportional(font_size))
+        .color(p.accent_ink)
+        .underline();
+    let resp = ui.add(egui::Label::new(rich).sense(Sense::click()).selectable(false));
+    focus_ring(ui, p, &resp, radius::CONTROL);
+    name(&resp, Role::Button, ui.is_enabled(), label);
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 /// A painted checkbox with a text label; clicking either toggles it. Returns the response (check `clicked()`).
@@ -922,7 +934,7 @@ pub fn pill_width(painter: &egui::Painter, label: &str) -> f32 {
 }
 
 /// A search box with a magnifier and a clear button, for the top bar.
-pub fn search_field(ui: &mut Ui, p: &Palette, width: f32, query: &mut String, hint: &str) -> egui::Rect {
+pub fn search_field(ui: &mut Ui, p: &Palette, width: f32, query: &mut String, hint: &str, focus: bool) -> egui::Rect {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, size::CONTROL_HEIGHT), Sense::hover());
     let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(rect));
     let edit = egui::TextEdit::singleline(query)
@@ -930,6 +942,9 @@ pub fn search_field(ui: &mut Ui, p: &Palette, width: f32, query: &mut String, hi
         .desired_width(width)
         .margin(Margin::symmetric(space::S as i8 + 14, 7));
     let resp = inner.add(edit);
+    if focus {
+        resp.request_focus();
+    }
     resp.widget_info(|| WidgetInfo::labeled(Role::TextInput, true, hint));
     icons::paint(
         ui.painter(),

@@ -111,10 +111,10 @@ fn visuals(p: &Palette) -> Visuals {
     w.noninteractive.fg_stroke = Stroke::new(1.0, p.ink_2);
     w.noninteractive.corner_radius = r;
     for (wv, fill, stroke) in [
-        (&mut w.inactive, p.surface, p.hairline_strong),
-        (&mut w.hovered, p.sunken, p.hairline_strong),
+        (&mut w.inactive, p.surface, p.edge),
+        (&mut w.hovered, p.sunken, p.edge),
         (&mut w.active, p.accent_soft, p.accent),
-        (&mut w.open, p.sunken, p.hairline_strong),
+        (&mut w.open, p.sunken, p.edge),
     ] {
         wv.bg_fill = fill;
         wv.weak_bg_fill = fill;
@@ -156,6 +156,21 @@ mod tests {
                 assert!(
                     r >= 4.5,
                     "{} {name}: contrast {r:.2} < 4.5",
+                    if p.dark { "dark" } else { "light" }
+                );
+            }
+        }
+    }
+
+    /// WCAG 1.4.11: the edge of a field or a button is seen on every ground it stands on.
+    #[test]
+    fn control_edges_are_seen() {
+        for p in [&tokens::LIGHT, &tokens::DARK] {
+            for bg in [p.canvas, p.surface, p.sunken] {
+                let r = ratio(p.edge, bg);
+                assert!(
+                    r >= 3.0,
+                    "{}: edge contrast {r:.2} < 3",
                     if p.dark { "dark" } else { "light" }
                 );
             }
