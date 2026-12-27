@@ -20,9 +20,9 @@ pub fn render(ui: &mut Ui, p: &Palette, blocks: &[Block], links: Option<&[NoteLi
             Block::Blank => ui.add_space(space::S),
             Block::Heading(level, parts) => {
                 let size = match level {
-                    1 => text::SCREEN_TITLE,
-                    2 => text::TITLE,
-                    _ => text::BODY + 1.0,
+                    1 => text::HEADING_1,
+                    2 => text::HEADING_2,
+                    _ => text::HEADING_3,
                 };
                 inline_row(ui, p, links, parts, Some(size), actions);
             }
@@ -222,7 +222,7 @@ pub fn inline_parts(
                         widgets::static_label(ui, &format!("[[{title}]]"), FontId::proportional(font_size), p.ink)
                     }
                     (Some(l), _) => {
-                        if widgets::pill(ui, p, Tone::Link, title, true).clicked() {
+                        if widgets::text_link(ui, p, title, font_size).clicked() {
                             actions.push(Action::OpenLink(l.target_kind, l.target_id.clone()));
                         }
                     }

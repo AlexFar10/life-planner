@@ -153,6 +153,13 @@ impl TodayView {
         (!line.is_empty()).then(|| (line.join(", "), self.late > 0))
     }
 
+    /// What the card of a theme says about how long it was left alone.
+    #[cfg(test)]
+    pub fn quiet_line(&self, title: &str) -> Option<String> {
+        let card = self.cards.iter().find(|c| c.title == title)?;
+        card.quiet.map(quiet_line)
+    }
+
     /// The step typed on a card and not saved yet.
     pub fn pending(&self) -> Vec<Action> {
         let typed = self.writing.iter().filter(|w| !w.text.trim().is_empty());
@@ -227,6 +234,10 @@ impl TodayView {
     }
 }
 
+fn quiet_line(days: i64) -> String {
+    trf("today.quiet", &[("d", &dates::days_phrase(days))])
+}
+
 fn stat(of: Vec<String>, one: &str, many: &str, to: Action) -> Stat {
     Stat {
         n: of.len().to_string(),
@@ -291,7 +302,7 @@ fn theme_card(
     let mut right = mark.left() - space::L;
     if let Some(days) = card.quiet {
         let font = FontId::new(text::SECONDARY, fonts::medium());
-        let galley = ui.painter().layout_no_wrap(dates::days_phrase(days), font, p.warn_ink);
+        let galley = ui.painter().layout_no_wrap(quiet_line(days), font, p.warn_ink);
         right -= galley.size().x;
         let at = egui::pos2(right, mark.center().y - galley.size().y / 2.0);
         ui.painter().galley(at, galley, p.warn_ink);
@@ -382,7 +393,7 @@ fn number(ui: &mut Ui, p: &Palette, s: &Stat, actions: &mut Vec<Action>) {
     let out = ui.scope(|ui| {
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
-            let n = RichText::new(&s.n).font(FontId::new(text::SCREEN_TITLE, fonts::display()));
+            let n = RichText::new(&s.n).font(FontId::new(text::TITLE, fonts::display()));
             ui.add(egui::Label::new(n.color(p.ink)).selectable(false));
             ui.add(egui::Label::new(RichText::new(&s.label).size(text::BODY).color(p.muted)).selectable(false));
         });

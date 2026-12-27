@@ -580,7 +580,8 @@ impl IdeasView {
             widgets::group(ui, tr("ideas.group_tasks"), p, |ui| {
                 let (open, done): (Vec<&Task>, Vec<&Task>) = d.tasks.iter().partition(|t| t.done_at.is_none());
                 for task in open.into_iter().chain(done) {
-                    if crate::tasks_view::task_row(ui, p, &self.parent_catalog, task, today, false, actions) {
+                    let under = Some(d.idea.id.as_str());
+                    if crate::tasks_view::task_row(ui, p, &self.parent_catalog, task, today, under, actions) {
                         actions.push(Action::GoToTask(task.id.clone()));
                     }
                 }
