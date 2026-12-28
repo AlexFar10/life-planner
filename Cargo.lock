@@ -2904,7 +2904,7 @@ checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
 
 [[package]]
 name = "planner-app"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "chrono",
  "directories",
@@ -2926,7 +2926,7 @@ dependencies = [
 
 [[package]]
 name = "planner-core"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "chrono",
  "rusqlite",
@@ -2939,7 +2939,7 @@ dependencies = [
 
 [[package]]
 name = "planner-mcp"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "chrono",
  "directories",
